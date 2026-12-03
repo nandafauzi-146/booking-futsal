@@ -236,9 +236,10 @@ class FutsalBookingTest extends TestCase
             ->assertOk()
             ->assertSee('Lapangan A')
             ->assertSee(route('admin.bookings.show', $booking), false)
-            ->assertSee('Konfirmasi')
+            ->assertSee('Menunggu')
             ->assertSee('value="confirmed"', false)
             ->assertSee('Klik untuk konfirmasi booking')
+            ->assertDontSee('status-next')
             ->assertDontSee('<dialog', false)
             ->assertDontSee('<select name="status"', false);
         $this->get(route('admin.bookings.show', $booking))

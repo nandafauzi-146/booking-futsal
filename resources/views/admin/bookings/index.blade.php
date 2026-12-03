@@ -54,8 +54,7 @@
                                 @method('PATCH')
                                 <input type="hidden" name="status" value="{{ $nextStatus }}">
                                 <button class="pill status-trigger {{ $booking->status }}" type="submit" aria-label="Status {{ $statusLabel }}. Klik untuk {{ strtolower($nextStatusLabel) }} booking">
-                                    <span class="status-current">{{ $statusLabel }}</span>
-                                    <span class="status-next">{{ $nextStatusLabel }} <span aria-hidden="true">›</span></span>
+                                    {{ $statusLabel }}
                                 </button>
                             </form>
                         </td>

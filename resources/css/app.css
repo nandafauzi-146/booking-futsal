@@ -236,7 +236,6 @@ td select { width: auto; min-height: 32px; padding: 4px 8px; }
 .status-trigger { gap: 8px; border: 0; cursor: pointer; font: inherit; transition: filter .15s, transform .15s; }
 .status-trigger:hover { filter: brightness(.96); transform: translateY(-1px); }
 .status-trigger:focus-visible { outline: 2px solid var(--pr); outline-offset: 3px; }
-.status-trigger .status-next { border-left: 1px solid currentColor; padding-left: 8px; font-size: 11px; opacity: .8; }
 .muted { color: var(--mu); }
 .pg { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
 .pg a, .pg span { min-width: 34px; border: 1px solid var(--bd); border-radius: 8px; background: var(--card); padding: 6px 10px; text-align: center; }
