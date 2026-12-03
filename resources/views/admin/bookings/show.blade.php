@@ -8,7 +8,10 @@
             <h1>Detail Booking</h1>
             <p>Informasi lengkap pesanan #{{ $booking->id }}.</p>
         </div>
-        <a href="{{ route('admin.bookings.index') }}" class="btn o">Kembali ke Data Booking</a>
+        <div class="form-actions">
+            <a href="{{ route('admin.bookings.edit', $booking) }}" class="btn">Edit Jadwal</a>
+            <a href="{{ route('admin.bookings.index') }}" class="btn o">Kembali ke Data Booking</a>
+        </div>
     </div>
 
     <div class="booking-detail-grid">

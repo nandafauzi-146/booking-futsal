@@ -1,5 +1,36 @@
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+root.classList.add('js');
+
+document.querySelectorAll('[data-mobile-nav]').forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    const shell = toggle.closest('.top, .sidebar');
+    if (!panel || !shell) return;
+    const closedLabel = toggle.getAttribute('aria-label');
+
+    function setMenuOpen(isOpen) {
+        shell.classList.toggle('nav-open', isOpen);
+        toggle.setAttribute('aria-expanded', String(isOpen));
+        toggle.setAttribute('aria-label', isOpen ? 'Tutup menu' : closedLabel);
+    }
+
+    toggle.addEventListener('click', () => {
+        setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    panel.addEventListener('click', (event) => {
+        if (event.target.closest('a, button[type="submit"]') && window.matchMedia('(max-width: 820px)').matches) {
+            setMenuOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && shell.classList.contains('nav-open')) {
+            setMenuOpen(false);
+            toggle.focus();
+        }
+    });
+});
 
 document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-toggle-password]');
@@ -45,19 +76,20 @@ document.addEventListener('click', (event) => {
     if (toast) dismissToast(toast);
 });
 
-function confirmAction(message, onConfirm, label) {
+function confirmAction(message, onConfirm, label, description) {
     const modal = document.createElement('div');
     modal.className = 'mod';
     modal.innerHTML = `
         <div class="card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
             <h2 id="confirm-title"></h2>
-            <p>Tindakan ini tidak bisa dibatalkan.</p>
+            <p></p>
             <div class="acts">
                 <button class="btn o s" type="button">Kembali</button>
                 <button class="btn d s" type="button"></button>
             </div>
         </div>`;
     modal.querySelector('h2').textContent = message;
+    modal.querySelector('p').textContent = description;
     const [cancelButton, confirmButton] = modal.querySelectorAll('button');
     confirmButton.textContent = label;
     function closeModal() {
@@ -87,7 +119,12 @@ document.addEventListener('submit', (event) => {
     if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
 
     event.preventDefault();
-    confirmAction(form.dataset.confirm, () => form.submit(), form.dataset.label || 'Hapus');
+    confirmAction(
+        form.dataset.confirm,
+        () => form.submit(),
+        form.dataset.label || 'Hapus',
+        form.dataset.confirmDescription || 'Tindakan ini tidak bisa dibatalkan.',
+    );
 });
 
 document.querySelectorAll('[data-count]').forEach((element) => {
@@ -152,7 +189,7 @@ if (slotForm instanceof HTMLFormElement) {
         const totalLabel = document.getElementById('sumTotal');
         if (startLabel) startLabel.textContent = selectedHours.length ? `${formatHour(first)} - ${formatHour(last + 1)}` : '-';
         if (durationLabel) durationLabel.textContent = selectedHours.length ? `${selectedHours.length} jam` : '-';
-        if (totalLabel) totalLabel.textContent = selectedHours.length ? `Rp ${(selectedHours.length * price).toLocaleString('id-ID')}` : '-';
+        if (totalLabel) totalLabel.textContent = selectedHours.length ? `Rp ${(selectedHours.length * price).toLocaleString('id-ID')}` : 'Pilih jam';
         if (hint) {
             hint.textContent = selectedHours.length === 0
                 ? 'Pilih jam mulai, lalu slot jam terakhir. Untuk booking satu jam, pilih satu slot.'
@@ -195,3 +232,70 @@ if (slotForm instanceof HTMLFormElement) {
 
     paintSelection();
 }
+
+const dateForm = document.querySelector('[data-date-form]');
+
+if (dateForm instanceof HTMLFormElement) {
+    const dateInput = dateForm.querySelector('input[type="date"]');
+
+    dateInput?.addEventListener('change', () => dateForm.requestSubmit());
+    dateForm.querySelectorAll('[data-date-offset]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (!(dateInput instanceof HTMLInputElement)) return;
+
+            const selectedDate = new Date();
+            selectedDate.setDate(selectedDate.getDate() + Number(button.dataset.dateOffset));
+            const year = selectedDate.getFullYear();
+            const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+            const day = String(selectedDate.getDate()).padStart(2, '0');
+            dateInput.value = `${year}-${month}-${day}`;
+            dateForm.requestSubmit();
+        });
+    });
+}
+
+document.querySelectorAll('[data-field-editor]').forEach((form) => {
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const nameInput = form.querySelector('#name');
+    const typeInput = form.querySelector('#type');
+    const priceInput = form.querySelector('#price_per_hour');
+    const descriptionInput = form.querySelector('#description');
+    const activeInput = form.querySelector('[data-preview-active]');
+    const previewPitch = document.querySelector('[data-preview-pitch]');
+    const previewName = document.querySelector('[data-preview-name]');
+    const previewType = document.querySelector('[data-preview-type]');
+    const previewPrice = document.querySelector('[data-preview-price]');
+    const previewDescription = document.querySelector('[data-preview-description]');
+    const previewStatus = document.querySelector('[data-preview-status]');
+
+    function updatePreview() {
+        const price = Number(priceInput?.value || 0);
+
+        if (previewName) previewName.textContent = nameInput?.value.trim() || 'Nama lapangan';
+        if (previewType) previewType.textContent = typeInput?.value || 'Jenis lapangan';
+        if (previewPitch) {
+            previewPitch.classList.remove('t1', 't2');
+            const typeClass = { 'rumput sintetis': 't1', interlock: 't2' }[typeInput?.value];
+            if (typeClass) previewPitch.classList.add(typeClass);
+        }
+        if (previewPrice) {
+            previewPrice.replaceChildren(
+                document.createTextNode(`Rp ${price.toLocaleString('id-ID')}`),
+                Object.assign(document.createElement('small'), { textContent: ' /jam' }),
+            );
+        }
+        if (previewDescription) {
+            previewDescription.textContent = descriptionInput?.value.trim() || 'Lapangan futsal siap untuk pertandingan Anda.';
+        }
+        if (previewStatus && activeInput instanceof HTMLInputElement) {
+            const isActive = activeInput.checked;
+            previewStatus.textContent = isActive ? 'Aktif' : 'Nonaktif';
+            previewStatus.classList.toggle('is-inactive', !isActive);
+        }
+    }
+
+    form.addEventListener('input', updatePreview);
+    form.addEventListener('change', updatePreview);
+    updatePreview();
+});

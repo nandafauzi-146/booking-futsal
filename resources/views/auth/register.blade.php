@@ -3,8 +3,8 @@
 @section('title', 'Daftar | FutsalHub')
 
 @section('content')
-    <h1>Buat akun baru</h1>
-    <p class="guest-intro">Daftar gratis dan langsung booking.</p>
+    <h1>Daftar akun</h1>
+    <p class="guest-intro">Buat akun untuk memesan lapangan.</p>
 
     <form method="POST" action="{{ route('register.store') }}" class="auth-form">
         @csrf

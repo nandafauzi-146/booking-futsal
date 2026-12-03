@@ -5,7 +5,7 @@
 <button type="button" class="lk" id="themeBtn" title="Ganti tema">
     <x-icon name="moon"/>Tema
 </button>
-<form method="POST" action="{{ route('logout') }}" class="lg">
+<form method="POST" action="{{ route('logout') }}" class="lg" data-confirm="Yakin ingin keluar?" data-label="Keluar" data-confirm-description="Anda perlu masuk kembali untuk menggunakan akun.">
     @csrf
-    <button class="lk" type="submit"><x-icon name="logout"/>Logout</button>
+    <button class="lk" type="submit"><x-icon name="logout"/>Keluar</button>
 </form>

@@ -18,12 +18,13 @@ class FutsalBookingTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee('Selamat datang')
+            ->assertSee('Masuk ke FutsalHub')
             ->assertSee('data-toggle-password', false)
             ->assertSee('Tampilkan password');
         $this->get(route('register'))
             ->assertOk()
-            ->assertSee('Buat akun baru')
+            ->assertSee('Daftar akun')
+            ->assertSee('Buat akun untuk memesan lapangan.')
             ->assertSee('Tampilkan password');
     }
 
@@ -68,6 +69,9 @@ class FutsalBookingTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('admin.dashboard'))
             ->assertForbidden();
+
+        $this->get(route('admin.schedule.index'))
+            ->assertForbidden();
     }
 
     public function test_user_can_filter_active_fields(): void
@@ -95,6 +99,13 @@ class FutsalBookingTest extends TestCase
         $this->actingAs($user)
             ->get(route('fields.index', ['type' => 'vinyl', 'max_price' => 110000]))
             ->assertOk()
+            ->assertSee('class="sidebar"', false)
+            ->assertSee('Menu pengguna')
+            ->assertSee('aria-controls="user-nav"', false)
+            ->assertSee('Keluar')
+            ->assertSee('data-confirm="Yakin ingin keluar?"', false)
+            ->assertSee('data-label="Keluar"', false)
+            ->assertSee('data-confirm-description="Anda perlu masuk kembali untuk menggunakan akun."', false)
             ->assertSee('Lapangan Vinyl')
             ->assertDontSee('Lapangan Rumput')
             ->assertDontSee('Lapangan Nonaktif');
@@ -174,6 +185,52 @@ class FutsalBookingTest extends TestCase
         $this->assertDatabaseCount('bookings', 2);
     }
 
+    public function test_user_cannot_book_a_slot_after_admin_confirms_an_existing_booking(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+        $field = Field::create([
+            'name' => 'Lapangan A',
+            'type' => 'vinyl',
+            'price_per_hour' => 100000,
+            'is_active' => true,
+        ]);
+        $date = today()->addDay()->toDateString();
+        $booking = Booking::create([
+            'user_id' => User::factory()->create()->id,
+            'field_id' => $field->id,
+            'booking_date' => $date,
+            'start_time' => '18:00',
+            'end_time' => '20:00',
+            'total_price' => 200000,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.bookings.status', $booking), ['status' => Booking::STATUS_CONFIRMED])
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->get(route('bookings.create', ['field' => $field, 'date' => $date]))
+            ->assertOk()
+            ->assertSee('data-h="18" aria-pressed="false" disabled', false)
+            ->assertSee('data-h="19" aria-pressed="false" disabled', false);
+
+        $this->from(route('bookings.create', ['field' => $field, 'date' => $date]))
+            ->post(route('bookings.store', $field), [
+                'booking_date' => $date,
+                'start_time' => '19:00',
+                'end_time' => '21:00',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('start_time');
+
+        $this->assertDatabaseCount('bookings', 1);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'status' => Booking::STATUS_CONFIRMED,
+        ]);
+    }
+
     public function test_user_can_cancel_only_their_own_pending_booking(): void
     {
         $user = User::factory()->create();
@@ -230,18 +287,24 @@ class FutsalBookingTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Dashboard')
-            ->assertSee('Booking Menunggu')
-            ->assertSee('Menunggu');
+            ->assertSee('Booking menunggu')
+            ->assertSee('Menunggu')
+            ->assertDontSee('Kalender lapangan')
+            ->assertDontSee('Semua booking');
         $this->get(route('admin.bookings.index'))
             ->assertOk()
             ->assertSee('Lapangan A')
             ->assertSee(route('admin.bookings.show', $booking), false)
+            ->assertSee('data-confirm="Hapus booking ini?"', false)
             ->assertSee('Menunggu')
             ->assertSee('value="confirmed"', false)
             ->assertSee('Klik untuk konfirmasi booking')
             ->assertDontSee('status-next')
             ->assertDontSee('<dialog', false)
             ->assertDontSee('<select name="status"', false);
+        $this->get(route('admin.fields.index'))
+            ->assertOk()
+            ->assertSee('data-confirm="Hapus lapangan ini?"', false);
         $this->get(route('admin.bookings.show', $booking))
             ->assertOk()
             ->assertSee('Detail Booking')
@@ -315,6 +378,119 @@ class FutsalBookingTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_view_calendar_with_booked_slots_and_edit_a_booking_schedule(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+        $field = Field::create([
+            'name' => 'Lapangan A',
+            'type' => 'vinyl',
+            'price_per_hour' => 100000,
+            'is_active' => true,
+        ]);
+        $date = today()->addDay()->toDateString();
+        $booking = Booking::create([
+            'user_id' => $user->id,
+            'field_id' => $field->id,
+            'booking_date' => $date,
+            'start_time' => '18:00',
+            'end_time' => '20:00',
+            'total_price' => 200000,
+            'status' => Booking::STATUS_CONFIRMED,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule.index', [
+                'month' => substr($date, 0, 7),
+                'field_id' => $field->id,
+                'date' => $date,
+            ]))
+            ->assertOk()
+            ->assertSee('Jadwal Lapangan')
+            ->assertSee($user->name)
+            ->assertSee('13 dari 15 slot masih kosong')
+            ->assertSee(route('admin.bookings.edit', $booking), false);
+
+        $this->get(route('admin.bookings.edit', $booking))
+            ->assertOk()
+            ->assertSee('Edit Jadwal Booking')
+            ->assertSee($user->name)
+            ->assertSee($field->name);
+    }
+
+    public function test_admin_can_move_a_booking_but_cannot_save_a_conflicting_schedule(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+        $field = Field::create([
+            'name' => 'Lapangan A',
+            'type' => 'vinyl',
+            'price_per_hour' => 100000,
+            'is_active' => true,
+        ]);
+        $newField = Field::create([
+            'name' => 'Lapangan B',
+            'type' => 'interlock',
+            'price_per_hour' => 125000,
+            'is_active' => true,
+        ]);
+        $date = today()->addDay()->toDateString();
+        $booking = Booking::create([
+            'user_id' => $user->id,
+            'field_id' => $field->id,
+            'booking_date' => $date,
+            'start_time' => '18:00',
+            'end_time' => '19:00',
+            'total_price' => 100000,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+        Booking::create([
+            'user_id' => User::factory()->create()->id,
+            'field_id' => $field->id,
+            'booking_date' => $date,
+            'start_time' => '19:00',
+            'end_time' => '20:00',
+            'total_price' => 100000,
+            'status' => Booking::STATUS_CONFIRMED,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.bookings.update', $booking), [
+                'field_id' => $field->id,
+                'booking_date' => $date,
+                'start_time' => '19:00',
+                'end_time' => '20:00',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('booking_date');
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'field_id' => $field->id,
+            'start_time' => '18:00',
+            'end_time' => '19:00',
+            'total_price' => 100000,
+        ]);
+
+        $this->put(route('admin.bookings.update', $booking), [
+            'field_id' => $newField->id,
+            'booking_date' => $date,
+            'start_time' => '20:00',
+            'end_time' => '22:00',
+        ])->assertRedirect(route('admin.bookings.show', $booking));
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'user_id' => $user->id,
+            'field_id' => $newField->id,
+            'booking_date' => $date,
+            'start_time' => '20:00',
+            'end_time' => '22:00',
+            'total_price' => 250000,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+    }
+
     public function test_user_cannot_cancel_another_users_booking(): void
     {
         $user = User::factory()->create();
@@ -364,6 +540,9 @@ class FutsalBookingTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('admin.bookings.show', $booking))
+            ->assertForbidden();
+
+        $this->get(route('admin.bookings.edit', $booking))
             ->assertForbidden();
     }
 

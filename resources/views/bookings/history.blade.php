@@ -32,7 +32,14 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty">Belum ada booking.</td></tr>
+                    <tr><td colspan="6">
+                        <div class="empty-state compact">
+                            <span class="empty-icon"><x-icon name="calendar"/></span>
+                            <h2>Belum ada booking</h2>
+                            <p>Booking lapangan pertama Anda akan muncul di sini.</p>
+                            <a class="btn s" href="{{ route('fields.index') }}">Cari lapangan</a>
+                        </div>
+                    </td></tr>
                 @endforelse
             </tbody>
         </table>

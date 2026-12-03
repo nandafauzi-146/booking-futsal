@@ -65,6 +65,22 @@ class Booking extends Model
         return $query->where('status', '!=', self::STATUS_CANCELLED);
     }
 
+    public function scopeOverlapping(
+        Builder $query,
+        int $fieldId,
+        string $date,
+        string $startTime,
+        string $endTime,
+        ?int $exceptBookingId = null,
+    ): Builder {
+        return $query->active()
+            ->where('field_id', $fieldId)
+            ->where('booking_date', $date)
+            ->where('start_time', '<', $endTime)
+            ->where('end_time', '>', $startTime)
+            ->when($exceptBookingId, fn (Builder $query) => $query->where('id', '!=', $exceptBookingId));
+    }
+
     public static function startSlots(): array
     {
         return array_map(static fn (int $hour): string => sprintf('%02d:00', $hour), self::HOURS);

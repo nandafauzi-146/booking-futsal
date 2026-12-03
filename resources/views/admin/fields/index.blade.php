@@ -9,14 +9,19 @@
     </div>
 
     <form method="GET" action="{{ route('admin.fields.index') }}" class="bar">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari lapangan..." aria-label="Cari lapangan">
+        <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari lapangan" aria-label="Cari lapangan">
         <select name="type" aria-label="Filter jenis lapangan">
             <option value="">Semua jenis</option>
             @foreach($types as $type)
                 <option value="{{ $type }}" @selected(request('type') === $type)>{{ $type }}</option>
             @endforeach
         </select>
-        <button class="btn s" type="submit">Cari</button>
+        <div class="filter-actions">
+            <button class="btn s" type="submit">Cari lapangan</button>
+            @if(request()->hasAny(['search', 'type']))
+                <a class="btn o s" href="{{ route('admin.fields.index') }}">Atur ulang</a>
+            @endif
+        </div>
     </form>
 
     <div class="tw">
@@ -39,7 +44,14 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty">Data kosong.</td></tr>
+                    <tr><td colspan="5">
+                        <div class="empty-state compact">
+                            <span class="empty-icon"><x-icon name="grid"/></span>
+                            <h2>Lapangan tidak ditemukan</h2>
+                            <p>Ubah filter atau tambahkan lapangan baru.</p>
+                            <a class="btn s" href="{{ route('admin.fields.create') }}"><x-icon name="plus"/>Tambah lapangan</a>
+                        </div>
+                    </td></tr>
                 @endforelse
             </tbody>
         </table>

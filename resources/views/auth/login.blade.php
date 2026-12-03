@@ -3,7 +3,7 @@
 @section('title', 'Masuk | FutsalHub')
 
 @section('content')
-    <h1>Selamat datang</h1>
+    <h1>Masuk ke FutsalHub</h1>
     <p class="guest-intro">Masuk untuk mulai memesan lapangan.</p>
 
     <form method="POST" action="{{ route('login.store') }}" class="auth-form">

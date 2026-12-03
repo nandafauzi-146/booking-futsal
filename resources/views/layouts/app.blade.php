@@ -23,6 +23,7 @@
         ? [
             ['admin.dashboard', 'Dashboard', 'home', ['admin.dashboard']],
             ['admin.fields.index', 'Data Lapangan', 'grid', ['admin.fields.*']],
+            ['admin.schedule.index', 'Jadwal Lapangan', 'calendar-check', ['admin.schedule.*']],
             ['admin.bookings.index', 'Data Booking', 'calendar', ['admin.bookings.*']],
         ]
         : [
@@ -31,11 +32,16 @@
         ];
 @endphp
 
-@if($admin)
-    <div class="shell">
-        <aside class="sidebar">
-            <a class="logo" href="{{ route('admin.dashboard') }}"><x-icon name="ball"/>FutsalHub</a>
-            <small>Menu admin</small>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a class="logo" href="{{ $admin ? route('admin.dashboard') : route('fields.index') }}"><x-icon name="ball"/>FutsalHub</a>
+            <button class="nav-toggle" type="button" data-mobile-nav aria-controls="{{ $admin ? 'admin-nav' : 'user-nav' }}" aria-expanded="false" aria-label="{{ $admin ? 'Buka menu admin' : 'Buka menu pengguna' }}">
+                <x-icon name="menu"/>
+            </button>
+        </div>
+        <div class="sidebar-body" id="{{ $admin ? 'admin-nav' : 'user-nav' }}" data-nav-panel>
+            <small>{{ $admin ? 'Menu admin' : 'Menu pengguna' }}</small>
             @foreach($links as [$routeName, $label, $icon, $activeRoutes])
                 <a class="lk {{ request()->routeIs(...$activeRoutes) ? 'on' : '' }}" href="{{ route($routeName) }}">
                     <x-icon :name="$icon"/>{{ $label }}
@@ -43,29 +49,12 @@
             @endforeach
             <div class="sep"></div>
             @include('partials.tools')
-        </aside>
-        <main class="page-main">
-            @include('partials.flash')
-            @yield('content')
-        </main>
-    </div>
-@else
-    <header class="top">
-        <div class="top-inner">
-            <a class="logo" href="{{ route('fields.index') }}"><x-icon name="ball"/>FutsalHub</a>
-            <div class="sp"></div>
-            @foreach($links as [$routeName, $label, $icon, $activeRoutes])
-                <a class="lk {{ request()->routeIs(...$activeRoutes) ? 'on' : '' }}" href="{{ route($routeName) }}">
-                    <x-icon :name="$icon"/>{{ $label }}
-                </a>
-            @endforeach
-            @include('partials.tools')
         </div>
-    </header>
+    </aside>
     <main class="page-main">
         @include('partials.flash')
         @yield('content')
     </main>
-@endif
+</div>
 </body>
 </html>

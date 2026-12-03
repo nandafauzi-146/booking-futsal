@@ -13,7 +13,12 @@
             <input type="hidden" name="status" value="{{ request('status') }}">
         @endif
         <input type="date" name="date" value="{{ request('date') }}" aria-label="Filter tanggal">
-        <button class="btn s" type="submit">Filter</button>
+        <div class="filter-actions">
+            <button class="btn s" type="submit">Terapkan filter</button>
+            @if(request()->hasAny(['search', 'date', 'status']))
+                <a class="btn o s" href="{{ route('admin.bookings.index') }}">Atur ulang</a>
+            @endif
+        </div>
     </form>
 
     <div class="chips status-filters" aria-label="Filter status booking">
@@ -61,6 +66,7 @@
                         <td>
                             <div class="acts">
                                 <a href="{{ route('admin.bookings.show', $booking) }}" class="btn o s">Detail</a>
+                                <a href="{{ route('admin.bookings.edit', $booking) }}" class="btn o s">Edit</a>
                                 <form method="POST" action="{{ route('admin.bookings.destroy', $booking) }}" data-confirm="Hapus booking ini?">
                                     @csrf
                                     @method('DELETE')
@@ -70,7 +76,14 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="empty">Data kosong.</td></tr>
+                    <tr><td colspan="7">
+                        <div class="empty-state compact">
+                            <span class="empty-icon"><x-icon name="calendar"/></span>
+                            <h2>Booking tidak ditemukan</h2>
+                            <p>Ubah filter atau kata pencarian untuk melihat hasil lain.</p>
+                            <a class="btn o s" href="{{ route('admin.bookings.index') }}">Hapus filter</a>
+                        </div>
+                    </td></tr>
                 @endforelse
             </tbody>
         </table>

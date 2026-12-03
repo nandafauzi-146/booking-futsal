@@ -50,6 +50,89 @@ class BookingController extends Controller
         ]);
     }
 
+    public function edit(Booking $booking): View
+    {
+        return view('admin.bookings.edit', [
+            'booking' => $booking,
+            'fields' => Field::query()->where('is_active', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Booking $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'field_id' => ['required', 'integer', Rule::exists('fields', 'id')->where('is_active', true)],
+            'booking_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'start_time' => ['required', Rule::in(Booking::startSlots())],
+            'end_time' => ['required', Rule::in(Booking::endSlots()), 'after:start_time'],
+        ], [
+            'field_id.required' => 'Pilih lapangan.',
+            'field_id.exists' => 'Lapangan tidak tersedia.',
+            'booking_date.required' => 'Tanggal wajib diisi.',
+            'booking_date.date_format' => 'Format tanggal tidak valid.',
+            'booking_date.after_or_equal' => 'Tanggal tidak boleh di masa lalu.',
+            'start_time.required' => 'Pilih jam mulai.',
+            'start_time.in' => 'Jam mulai tidak valid.',
+            'end_time.required' => 'Pilih jam selesai.',
+            'end_time.in' => 'Jam selesai tidak valid.',
+            'end_time.after' => 'Jam selesai harus setelah jam mulai.',
+        ]);
+
+        $updateError = DB::transaction(function () use ($booking, $data): ?string {
+            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $fieldIds = collect([$lockedBooking->field_id, (int) $data['field_id']])
+                ->unique()
+                ->sort()
+                ->values();
+            $lockedFields = Field::query()
+                ->whereKey($fieldIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $field = $lockedFields->get((int) $data['field_id']);
+
+            if (! $field?->is_active) {
+                return 'field';
+            }
+
+            $conflictExists = Booking::overlapping(
+                (int) $data['field_id'],
+                $data['booking_date'],
+                $data['start_time'],
+                $data['end_time'],
+                $lockedBooking->id,
+            )->exists();
+
+            if ($conflictExists) {
+                return 'conflict';
+            }
+
+            $duration = (int) substr($data['end_time'], 0, 2) - (int) substr($data['start_time'], 0, 2);
+
+            $lockedBooking->update([
+                'field_id' => $field->id,
+                'booking_date' => $data['booking_date'],
+                'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'],
+                'total_price' => $duration * $field->price_per_hour,
+            ]);
+
+            return null;
+        });
+
+        if ($updateError !== null) {
+            $message = $updateError === 'field'
+                ? 'Lapangan sudah tidak tersedia. Pilih lapangan lain.'
+                : 'Jadwal tersebut sudah terbooking. Pilih tanggal atau jam lain.';
+
+            return back()->withInput()->withErrors(['booking_date' => $message]);
+        }
+
+        return redirect()->route('admin.bookings.show', $booking)
+            ->with('success', 'Jadwal booking diperbarui.');
+    }
+
     public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
         $data = $request->validate([
@@ -66,12 +149,13 @@ class BookingController extends Controller
                 return false;
             }
 
-            $conflictExists = Booking::active()
-                ->where('field_id', $lockedBooking->field_id)
-                ->whereDate('booking_date', $lockedBooking->booking_date)
-                ->where('id', '!=', $lockedBooking->id)
-                ->where('start_time', '<', $lockedBooking->end_time)
-                ->where('end_time', '>', $lockedBooking->start_time)
+            $conflictExists = Booking::overlapping(
+                $lockedBooking->field_id,
+                $lockedBooking->booking_date->toDateString(),
+                $lockedBooking->start_time,
+                $lockedBooking->end_time,
+                $lockedBooking->id,
+            )
                 ->exists();
 
             if ($conflictExists) {

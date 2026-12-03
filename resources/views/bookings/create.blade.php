@@ -12,9 +12,13 @@
 
     <div class="two">
         <section class="card">
-            <form method="GET" action="{{ route('bookings.create', $field) }}" class="fg date-picker">
+            <form method="GET" action="{{ route('bookings.create', $field) }}" class="fg date-picker" data-date-form>
                 <label class="l" for="booking-date">Tanggal</label>
-                <input id="booking-date" type="date" name="date" min="{{ today()->toDateString() }}" value="{{ $date }}" onchange="this.form.submit()">
+                <input id="booking-date" type="date" name="date" min="{{ today()->toDateString() }}" value="{{ $date }}">
+                <div class="date-shortcuts" role="group" aria-label="Pilih tanggal cepat">
+                    <button class="chip {{ $date === today()->toDateString() ? 'on' : '' }}" type="button" data-date-offset="0">Hari ini</button>
+                    <button class="chip {{ $date === today()->addDay()->toDateString() ? 'on' : '' }}" type="button" data-date-offset="1">Besok</button>
+                </div>
             </form>
             <form method="POST" action="{{ route('bookings.store', $field) }}" data-slots data-price="{{ $field->price_per_hour }}">
                 @csrf
@@ -50,15 +54,16 @@
             </form>
         </section>
 
-        <aside class="card sum">
+        <aside class="card sum" aria-live="polite">
             <h2>Ringkasan</h2>
             <div><span>Lapangan</span><span>{{ $field->name }}</span></div>
             <div><span>Jenis</span><span class="capitalize">{{ $field->type }}</span></div>
             <div><span>Harga</span><span>Rp {{ number_format($field->price_per_hour, 0, ',', '.') }}/jam</span></div>
-            <div><span>Tanggal</span><span>{{ $date }}</span></div>
+            <div><span>Tanggal</span><span>{{ \Illuminate\Support\Carbon::parse($date)->translatedFormat('l, d F Y') }}</span></div>
             <div><span>Jam</span><span id="sumJam">-</span></div>
             <div><span>Durasi</span><span id="sumDur">-</span></div>
-            <div><span>Total</span><span id="sumTotal">-</span></div>
+            <div class="sum-total"><span>Total</span><span id="sumTotal">Pilih jam</span></div>
+            <p class="sum-note">Total akan dihitung otomatis dari durasi bermain.</p>
         </aside>
     </div>
 @endsection

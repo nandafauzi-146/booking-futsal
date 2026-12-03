@@ -67,11 +67,12 @@ class BookingController extends Controller
             $lockedField = Field::query()->lockForUpdate()->findOrFail($field->id);
             abort_unless($lockedField->is_active, 404);
 
-            $conflictExists = Booking::active()
-                ->where('field_id', $lockedField->id)
-                ->whereDate('booking_date', $data['booking_date'])
-                ->where('start_time', '<', $data['end_time'])
-                ->where('end_time', '>', $data['start_time'])
+            $conflictExists = Booking::overlapping(
+                $lockedField->id,
+                $data['booking_date'],
+                $data['start_time'],
+                $data['end_time'],
+            )
                 ->exists();
 
             if ($conflictExists) {
