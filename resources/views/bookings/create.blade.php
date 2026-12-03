@@ -19,7 +19,11 @@
             <form method="POST" action="{{ route('bookings.store', $field) }}" data-slots data-price="{{ $field->price_per_hour }}">
                 @csrf
                 <input type="hidden" name="booking_date" value="{{ $date }}">
-                <label class="l">Jam bermain</label>
+                <div class="slot-heading">
+                    <label class="l">Jam bermain</label>
+                    <button class="btn o s" type="button" data-clear-slots disabled>Bersihkan pilihan</button>
+                </div>
+                <p class="slot-hint" id="slotHint" aria-live="polite">Pilih jam mulai, lalu slot jam terakhir. Untuk booking satu jam, pilih satu slot.</p>
                 <div class="leg">
                     <span><i></i>Kosong</span>
                     <span><i class="selected-key"></i>Dipilih</span>
@@ -27,7 +31,7 @@
                 </div>
                 <div class="slots">
                     @foreach($hours as $hour)
-                        <button type="button" class="sl" data-h="{{ $hour }}" @disabled(in_array($hour, $taken, true))>
+                        <button type="button" class="sl" data-h="{{ $hour }}" aria-pressed="false" @disabled(in_array($hour, $taken, true))>
                             {{ sprintf('%02d:00', $hour) }}
                         </button>
                     @endforeach
@@ -40,7 +44,7 @@
                 </div>
                 @error('booking_date')<div class="err">{{ $message }}</div>@enderror
                 <div class="booking-actions">
-                    <button class="btn" type="submit">Konfirmasi Booking</button>
+                    <button class="btn" type="submit" data-submit-booking disabled>Konfirmasi Booking</button>
                     <a href="{{ route('fields.index') }}" class="btn o">Kembali</a>
                 </div>
             </form>

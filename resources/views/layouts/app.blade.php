@@ -34,7 +34,7 @@
 @if($admin)
     <div class="shell">
         <aside class="sidebar">
-            <a class="logo" href="{{ route('admin.dashboard') }}"><i>⚽</i>FutsalHub</a>
+            <a class="logo" href="{{ route('admin.dashboard') }}"><x-icon name="ball"/>FutsalHub</a>
             <small>Menu admin</small>
             @foreach($links as [$routeName, $label, $icon, $activeRoutes])
                 <a class="lk {{ request()->routeIs(...$activeRoutes) ? 'on' : '' }}" href="{{ route($routeName) }}">
@@ -52,7 +52,7 @@
 @else
     <header class="top">
         <div class="top-inner">
-            <a class="logo" href="{{ route('fields.index') }}"><i>⚽</i>FutsalHub</a>
+            <a class="logo" href="{{ route('fields.index') }}"><x-icon name="ball"/>FutsalHub</a>
             <div class="sp"></div>
             @foreach($links as [$routeName, $label, $icon, $activeRoutes])
                 <a class="lk {{ request()->routeIs(...$activeRoutes) ? 'on' : '' }}" href="{{ route($routeName) }}">

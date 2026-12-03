@@ -117,6 +117,9 @@ if (slotForm instanceof HTMLFormElement) {
     const startInput = document.getElementById('start_time');
     const endInput = document.getElementById('end_time');
     const message = document.getElementById('slotMsg');
+    const hint = document.getElementById('slotHint');
+    const clearButton = slotForm.querySelector('[data-clear-slots]');
+    const submitButton = slotForm.querySelector('[data-submit-booking]');
     const price = Number(slotForm.dataset.price);
     const formatHour = (hour) => `${String(hour).padStart(2, '0')}:00`;
     const isTaken = (hour) => buttons.find((button) => Number(button.dataset.h) === hour)?.disabled ?? false;
@@ -131,8 +134,13 @@ if (slotForm instanceof HTMLFormElement) {
 
     function paintSelection() {
         buttons.forEach((button) => {
-            button.classList.toggle('sel', selectedHours.includes(Number(button.dataset.h)));
+            const selected = selectedHours.includes(Number(button.dataset.h));
+            button.classList.toggle('sel', selected);
+            button.setAttribute('aria-pressed', String(selected));
         });
+
+        if (clearButton instanceof HTMLButtonElement) clearButton.disabled = selectedHours.length === 0;
+        if (submitButton instanceof HTMLButtonElement) submitButton.disabled = selectedHours.length === 0;
 
         const first = selectedHours[0];
         const last = selectedHours[selectedHours.length - 1];
@@ -145,7 +153,20 @@ if (slotForm instanceof HTMLFormElement) {
         if (startLabel) startLabel.textContent = selectedHours.length ? `${formatHour(first)} - ${formatHour(last + 1)}` : '-';
         if (durationLabel) durationLabel.textContent = selectedHours.length ? `${selectedHours.length} jam` : '-';
         if (totalLabel) totalLabel.textContent = selectedHours.length ? `Rp ${(selectedHours.length * price).toLocaleString('id-ID')}` : '-';
+        if (hint) {
+            hint.textContent = selectedHours.length === 0
+                ? 'Pilih jam mulai, lalu slot jam terakhir. Untuk booking satu jam, pilih satu slot.'
+                : selectedHours.length === 1
+                    ? `${formatHour(first)} dipilih sebagai jam mulai. Pilih slot jam terakhir untuk menambah durasi.`
+                    : `Rentang ${formatHour(first)}–${formatHour(last + 1)} dipilih. Pilih slot lain untuk mengubah rentang.`;
+        }
     }
+
+    clearButton?.addEventListener('click', () => {
+        selectedHours = [];
+        if (message) message.textContent = '';
+        paintSelection();
+    });
 
     buttons.forEach((button) => {
         button.addEventListener('click', () => {

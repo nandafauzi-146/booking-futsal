@@ -18,7 +18,7 @@
                     <span class="detail-eyebrow">Booking #{{ $booking->id }}</span>
                     <h2>{{ $booking->field->name }}</h2>
                 </div>
-                <span class="pill {{ $booking->status }}">{{ $booking->status }}</span>
+                <span class="pill {{ $booking->status }}">{{ $booking->statusLabel() }}</span>
             </div>
 
             <dl class="detail-list">

@@ -18,7 +18,7 @@
                         <td>{{ $booking->booking_date->format('d/m/Y') }}</td>
                         <td>{{ substr($booking->start_time, 0, 5) }}–{{ substr($booking->end_time, 0, 5) }}</td>
                         <td>Rp {{ number_format($booking->total_price, 0, ',', '.') }}</td>
-                        <td><span class="pill {{ $booking->status }}">{{ $booking->status }}</span></td>
+                        <td><span class="pill {{ $booking->status }}">{{ $booking->statusLabel() }}</span></td>
                         <td>
                             @if($booking->status === \App\Models\Booking::STATUS_PENDING)
                                 <form method="POST" action="{{ route('bookings.cancel', $booking) }}" data-confirm="Batalkan booking ini?" data-label="Batalkan">

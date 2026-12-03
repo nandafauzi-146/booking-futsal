@@ -131,7 +131,9 @@ class FutsalBookingTest extends TestCase
 
         $this->get(route('bookings.history'))
             ->assertOk()
-            ->assertSee('Lapangan A');
+            ->assertSee('Lapangan A')
+            ->assertSee('Menunggu')
+            ->assertDontSee('>pending<', false);
     }
 
     public function test_overlapping_booking_is_rejected_but_adjacent_booking_is_allowed(): void
@@ -198,6 +200,11 @@ class FutsalBookingTest extends TestCase
             'id' => $booking->id,
             'status' => Booking::STATUS_CANCELLED,
         ]);
+
+        $this->get(route('bookings.history'))
+            ->assertOk()
+            ->assertSee('Dibatalkan')
+            ->assertDontSee('>cancelled<', false);
     }
 
     public function test_admin_can_access_dashboard_and_confirm_booking(): void
@@ -222,11 +229,18 @@ class FutsalBookingTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard');
+            ->assertSee('Dashboard')
+            ->assertSee('Booking Menunggu')
+            ->assertSee('Menunggu');
         $this->get(route('admin.bookings.index'))
             ->assertOk()
             ->assertSee('Lapangan A')
-            ->assertSee(route('admin.bookings.show', $booking), false);
+            ->assertSee(route('admin.bookings.show', $booking), false)
+            ->assertSee('Konfirmasi')
+            ->assertSee('value="confirmed"', false)
+            ->assertSee('Klik untuk konfirmasi booking')
+            ->assertDontSee('<dialog', false)
+            ->assertDontSee('<select name="status"', false);
         $this->get(route('admin.bookings.show', $booking))
             ->assertOk()
             ->assertSee('Detail Booking')
@@ -235,6 +249,7 @@ class FutsalBookingTest extends TestCase
             ->assertSee($user->phone)
             ->assertSee($field->name)
             ->assertSee('18:00–19:00')
+            ->assertSee('Menunggu')
             ->assertSee('Rp 100.000');
         $this->patch(route('admin.bookings.status', $booking), ['status' => Booking::STATUS_CONFIRMED])
             ->assertRedirect();
@@ -243,6 +258,20 @@ class FutsalBookingTest extends TestCase
             'id' => $booking->id,
             'status' => Booking::STATUS_CONFIRMED,
         ]);
+
+        $this->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('value="cancelled"', false)
+            ->assertSee('Klik untuk batalkan booking')
+            ->assertSee('Dikonfirmasi');
+
+        $this->patch(route('admin.bookings.status', $booking), ['status' => Booking::STATUS_CANCELLED])
+            ->assertRedirect();
+
+        $this->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('value="confirmed"', false)
+            ->assertSee('Klik untuk aktifkan booking');
     }
 
     public function test_admin_cannot_reactivate_a_booking_that_overlaps_an_active_booking(): void

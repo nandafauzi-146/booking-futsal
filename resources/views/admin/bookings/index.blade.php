@@ -7,17 +7,26 @@
         <div><h1>Data Booking</h1><p>Pantau dan kelola semua pesanan.</p></div>
     </div>
 
-    <form method="GET" action="{{ route('admin.bookings.index') }}" class="bar b3">
+    <form method="GET" action="{{ route('admin.bookings.index') }}" class="bar booking-filters">
         <input type="search" name="search" value="{{ request('search') }}" placeholder="Nama pemesan" aria-label="Cari nama pemesan">
-        <select name="status" aria-label="Filter status">
-            <option value="">Semua status</option>
-            @foreach($statuses as $status)
-                <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
-            @endforeach
-        </select>
+        @if(request('status'))
+            <input type="hidden" name="status" value="{{ request('status') }}">
+        @endif
         <input type="date" name="date" value="{{ request('date') }}" aria-label="Filter tanggal">
         <button class="btn s" type="submit">Filter</button>
     </form>
+
+    <div class="chips status-filters" aria-label="Filter status booking">
+        <a class="chip {{ request('status') ? '' : 'on' }}" href="{{ request()->fullUrlWithQuery(['status' => null, 'page' => null]) }}">Semua</a>
+        @foreach($statuses as $status)
+            <a class="chip {{ request('status') === $status ? 'on' : '' }}" href="{{ request()->fullUrlWithQuery(['status' => $status, 'page' => null]) }}">
+                @if($status === 'pending') Menunggu
+                @elseif($status === 'confirmed') Dikonfirmasi
+                @else Dibatalkan
+                @endif
+            </a>
+        @endforeach
+    </div>
 
     <div class="tw">
         <table>
@@ -31,14 +40,23 @@
                         <td>{{ substr($booking->start_time, 0, 5) }}–{{ substr($booking->end_time, 0, 5) }}</td>
                         <td>Rp {{ number_format($booking->total_price, 0, ',', '.') }}</td>
                         <td>
+                            @php
+                                $nextStatus = $booking->status === 'confirmed' ? 'cancelled' : 'confirmed';
+                                $statusLabel = $booking->statusLabel();
+                                $nextStatusLabel = match ($booking->status) {
+                                    'pending' => 'Konfirmasi',
+                                    'confirmed' => 'Batalkan',
+                                    default => 'Aktifkan',
+                                };
+                            @endphp
                             <form method="POST" action="{{ route('admin.bookings.status', $booking) }}">
                                 @csrf
                                 @method('PATCH')
-                                <select name="status" aria-label="Status booking" onchange="this.form.submit()">
-                                    @foreach($statuses as $status)
-                                        <option value="{{ $status }}" @selected($booking->status === $status)>{{ $status }}</option>
-                                    @endforeach
-                                </select>
+                                <input type="hidden" name="status" value="{{ $nextStatus }}">
+                                <button class="pill status-trigger {{ $booking->status }}" type="submit" aria-label="Status {{ $statusLabel }}. Klik untuk {{ strtolower($nextStatusLabel) }} booking">
+                                    <span class="status-current">{{ $statusLabel }}</span>
+                                    <span class="status-next">{{ $nextStatusLabel }} <span aria-hidden="true">›</span></span>
+                                </button>
                             </form>
                         </td>
                         <td>

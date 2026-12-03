@@ -50,6 +50,16 @@ class Booking extends Model
         return $this->belongsTo(Field::class);
     }
 
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => 'Menunggu',
+            self::STATUS_CONFIRMED => 'Dikonfirmasi',
+            self::STATUS_CANCELLED => 'Dibatalkan',
+            default => ucfirst($this->status),
+        };
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', '!=', self::STATUS_CANCELLED);

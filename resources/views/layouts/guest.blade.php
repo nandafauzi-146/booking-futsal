@@ -20,7 +20,7 @@
     @include('partials.flash')
     <main class="login">
         <div class="box">
-            <a class="logo guest-logo" href="{{ route('login') }}"><i>⚽</i>FutsalHub</a>
+            <a class="logo guest-logo" href="{{ route('login') }}"><x-icon name="ball"/>FutsalHub</a>
             @yield('content')
         </div>
     </main>
