@@ -1,7 +1,6 @@
 # FutsalHub
 
-Aplikasi booking lapangan futsal berbasis Laravel. Panduan fitur dan contoh desain ada di [README-Futsal-Booking.md](README-Futsal-Booking.md), sementara `Futsal Booking.html` menjadi referensi tampilan.
-
+Aplikasi booking lapangan futsal berbasis Laravel.
 ## Menjalankan aplikasi
 
 Persyaratan: PHP 8.3+, Composer, Node.js, dan npm.
